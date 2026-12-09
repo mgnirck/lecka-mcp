@@ -1,5 +1,6 @@
 import { createRequire } from 'module'
 const require = createRequire(import.meta.url)
+import { resolveProduct } from './normalize.js'
 const FALLBACK = require('../config/products.json')
 
 const PRODUCTS_API = 'https://plan.getlecka.com/api/products'
@@ -13,7 +14,7 @@ export const toolDef = {
     properties: {
       product_id: {
         type: 'string',
-        description: 'The Lecka product ID. Obtain from get_products.',
+        description: 'The Lecka product ID from get_products (e.g. gel-banana). A product name is also accepted.',
       },
     },
     required: ['product_id'],
@@ -22,7 +23,6 @@ export const toolDef = {
 
 export async function run(args) {
   const { product_id } = args
-  if (!product_id) throw new Error('product_id is required')
 
   let products
   try {
@@ -33,8 +33,8 @@ export async function run(args) {
     products = FALLBACK
   }
 
-  const product = products.find(p => p.id === product_id)
-  if (!product) throw new Error(`Product not found: ${product_id}`)
+  // Accepts IDs and names ("Lecka Banana Gel"); throws with the valid IDs otherwise
+  const { product, matchedBy } = resolveProduct(products, product_id)
 
   const pricing = {}
   for (const region of REGIONS) {
@@ -48,6 +48,7 @@ export async function run(args) {
   }
 
   return {
+    ...(matchedBy === 'name' ? { note: `"${product_id}" matched product ID "${product.id}".` } : {}),
     id: product.id,
     name: product.name,
     type: product.type,

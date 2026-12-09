@@ -1,4 +1,7 @@
 import { calculateTargets } from '../engine/nutrition-engine.js'
+import {
+  normalizeRaceType, normalizeConditions, parseMinutes, parseWeightKg, DEFAULT_WEIGHT_KG,
+} from './normalize.js'
 import { createRequire } from 'module'
 const require = createRequire(import.meta.url)
 const PRODUCTS = require('../config/products.json')
@@ -108,7 +111,7 @@ export const toolDef = {
           'cycling',
           'triathlon_sprint', 'triathlon_olympic', 'triathlon_70_3', 'triathlon_140_6',
         ],
-        description: 'The race distance or type.',
+        description: 'The race distance or type. For trail, gravel or other races, pick the closest type (or pass distance_km); common names like "ironman" or "half-marathon" are also accepted and reported in assumptions.',
       },
       goal_minutes: {
         type: 'number',
@@ -116,7 +119,7 @@ export const toolDef = {
       },
       weight_kg: {
         type: 'number',
-        description: 'Athlete\'s body weight in kilograms.',
+        description: 'Athlete\'s body weight in kilograms. Optional: defaults to 70 kg if unknown (reported in assumptions).',
       },
       gender: {
         type: 'string',
@@ -166,17 +169,17 @@ export const toolDef = {
         description: 'Used to filter product availability. Defaults to us.',
       },
     },
-    required: ['race_type', 'goal_minutes', 'weight_kg'],
+    required: ['race_type', 'goal_minutes'],
   },
 }
 
 export async function run(args) {
   const {
-    race_type,
-    goal_minutes,
-    weight_kg,
+    race_type: rawRaceType,
+    goal_minutes: rawGoal,
+    weight_kg: rawWeight,
     gender = 'male',
-    conditions = 'mild',
+    conditions: rawConditions,
     effort = 'race_pace',
     caffeine_ok = false,
     athlete_profile = 'intermediate',
@@ -186,6 +189,20 @@ export async function run(args) {
     distance_km = 0,
     region = 'us',
   } = args
+
+  // Accept what assistants actually send; record every assumption.
+  const assumptions = []
+  const goal_minutes = parseMinutes(rawGoal)
+  if (!(goal_minutes > 0)) {
+    throw new Error(`goal_minutes is required: the goal finish time in minutes (e.g. 240 for 4 hours), or "h:mm". Got: ${JSON.stringify(rawGoal)}`)
+  }
+  let weight_kg = parseWeightKg(rawWeight)
+  if (!(weight_kg > 0)) {
+    weight_kg = DEFAULT_WEIGHT_KG
+    assumptions.push(`No usable weight_kg given; assumed ${DEFAULT_WEIGHT_KG} kg. Targets change little with weight — ask the athlete if you want it exact.`)
+  }
+  const race_type  = normalizeRaceType(rawRaceType, { goalMinutes: goal_minutes, distanceKm: Number(distance_km) || 0 }, assumptions)
+  const conditions = normalizeConditions(rawConditions, assumptions)
 
   // Fetch live regions and calculate targets in parallel
   const [regionsData, targets] = await Promise.all([
@@ -244,6 +261,8 @@ export async function run(args) {
       total_duration_minutes: targets.total_duration_minutes,
     },
     needs_dual_transporter,
+    race_type,
+    assumptions,
     warnings: targets.warnings?.map(w => w.message) ?? [],
     recommended_products: {
       gels: eligibleGels.map(p => ({
