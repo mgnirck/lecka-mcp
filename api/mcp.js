@@ -65,6 +65,7 @@ async function handleOne(request) {
         region: args.region ?? null,
         race_type: args.race_type ?? null,
         error: true,
+        error_message: e?.message ?? String(e),
         duration_ms: Date.now() - start,
       })
       return ok(id, { content: [{ type: 'text', text: `Error: ${e.message}` }], isError: true })

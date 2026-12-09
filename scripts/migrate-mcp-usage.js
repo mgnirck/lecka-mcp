@@ -22,9 +22,12 @@ await client.query(`
   )
 `)
 
+await client.query(`ALTER TABLE mcp_tool_calls ADD COLUMN IF NOT EXISTS error_message TEXT`)
+
 await client.query(`CREATE INDEX IF NOT EXISTS idx_mcp_tool_calls_tool ON mcp_tool_calls(tool)`)
 await client.query(`CREATE INDEX IF NOT EXISTS idx_mcp_tool_calls_called_at ON mcp_tool_calls(called_at)`)
 await client.query(`CREATE INDEX IF NOT EXISTS idx_mcp_tool_calls_region ON mcp_tool_calls(region)`)
+await client.query(`CREATE INDEX IF NOT EXISTS idx_mcp_tool_calls_errors ON mcp_tool_calls(called_at DESC) WHERE error`)
 
 await client.end()
 console.log('Migration complete — mcp_tool_calls table is ready.')
