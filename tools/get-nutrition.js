@@ -1,14 +1,16 @@
 import { createRequire } from 'module'
+import { REGION_CODES, currencyFor } from '../lib/regions.js'
 const require = createRequire(import.meta.url)
 import { resolveProduct } from './normalize.js'
 const FALLBACK = require('../config/products.json')
 
 const PRODUCTS_API = 'https://plan.getlecka.com/api/products'
-const REGIONS = ['us', 'de', 'dk', 'ch', 'vn']
 
 export const toolDef = {
   name: 'get_nutrition_data',
-  description: 'Returns full nutritional information and regional pricing for a specific Lecka product. Use the product ID from get_products.',
+  title: 'Lecka product nutrition facts',
+  description: 'Returns full nutrition facts (carbs, sugars, sodium, potassium, caffeine), ingredients, third-party lab report and pricing by country for one Lecka product. Use the product ID from get_products.',
+  annotations: { readOnlyHint: true, openWorldHint: false },
   inputSchema: {
     type: 'object',
     properties: {
@@ -37,12 +39,13 @@ export async function run(args) {
   const { product, matchedBy } = resolveProduct(products, product_id)
 
   const pricing = {}
-  for (const region of REGIONS) {
+  for (const region of REGION_CODES) {
     const variants = product.regions?.[region]?.variants ?? []
     if (variants.length > 0) {
       pricing[region] = variants.map(v => ({
         units_per_pack: v.units_per_pack,
         price: v.price,
+        currency: currencyFor(region),
       }))
     }
   }
@@ -54,6 +57,12 @@ export async function run(args) {
     type: product.type,
     carbs_per_unit: product.carbs_per_unit,
     sodium_per_unit: product.sodium_per_unit,
+    energy_kcal_per_unit: product.energy_kcal_per_unit ?? null,
+    fructose_per_unit: product.fructose_per_unit ?? null,
+    glucose_per_unit: product.glucose_per_unit ?? null,
+    sucrose_per_unit: product.sucrose_per_unit ?? null,
+    potassium_per_unit: product.potassium_per_unit ?? null,
+    magnesium_per_unit: product.magnesium_per_unit ?? null,
     caffeine: product.caffeine,
     caffeine_mg: product.caffeine_mg ?? 0,
     dual_transporter: product.dual_transporter ?? false,

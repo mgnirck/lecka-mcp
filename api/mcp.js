@@ -10,6 +10,14 @@ const RUNNERS = {
   get_nutrition_data: runGetNutrition,
 }
 
+// Newest first. We answer with the client's version when we support it.
+const SUPPORTED_PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']
+
+const INSTRUCTIONS = `Lecka makes real-food energy gels and bars for endurance sports.
+Use calculate_fueling_plan whenever someone asks what or how much to eat or drink during a race or long session (carbs per hour, number of gels, sodium, fluid, avoiding bonking). Ask only for what is missing among race type, goal time and body weight; use defaults for the rest.
+Present the targets first, then the schedule, then the products, and share cart_url and planner_url as links.
+Targets are general guidance, not medical advice: suggest testing the plan in training before race day.`
+
 function ok(id, result) {
   return { jsonrpc: '2.0', id, result }
 }
@@ -25,11 +33,25 @@ async function handleOne(request) {
   if (id === undefined) return null
 
   if (method === 'initialize') {
+    const requested = params?.protocolVersion
+    const protocolVersion = SUPPORTED_PROTOCOL_VERSIONS.includes(requested)
+      ? requested
+      : SUPPORTED_PROTOCOL_VERSIONS[0]
     return ok(id, {
-      protocolVersion: '2024-11-05',
+      protocolVersion,
       capabilities: { tools: {} },
-      serverInfo: { name: 'lecka', version: '1.0.0' },
+      serverInfo: {
+        name: 'lecka',
+        title: 'Lecka Race Fueling',
+        version: '1.1.0',
+        websiteUrl: 'https://plan.getlecka.com',
+      },
+      instructions: INSTRUCTIONS,
     })
+  }
+
+  if (method === 'ping') {
+    return ok(id, {})
   }
 
   if (method === 'tools/list') {
@@ -76,8 +98,20 @@ async function handleOne(request) {
 }
 
 export default async function handler(req, res) {
+  // Browser-based MCP clients and inspectors need CORS.
+  res.setHeader('Access-Control-Allow-Origin', '*')
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS')
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Accept, Mcp-Protocol-Version, Mcp-Session-Id')
+
+  if (req.method === 'OPTIONS') {
+    res.status(204).end()
+    return
+  }
+
+  // Stateless server: no SSE stream to open, so GET is not offered.
   if (req.method !== 'POST') {
-    res.status(405).json(err(null, -32700, 'Method not allowed'))
+    res.setHeader('Allow', 'POST, OPTIONS')
+    res.status(405).json(err(null, -32000, 'Method not allowed'))
     return
   }
 

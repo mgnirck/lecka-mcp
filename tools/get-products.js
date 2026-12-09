@@ -1,4 +1,5 @@
 import { createRequire } from 'module'
+import { REGION_CODES, REGION_DESCRIPTION, currencyFor } from '../lib/regions.js'
 const require = createRequire(import.meta.url)
 const FALLBACK = require('../config/products.json')
 
@@ -6,7 +7,9 @@ const PRODUCTS_API = 'https://plan.getlecka.com/api/products'
 
 export const toolDef = {
   name: 'get_products',
-  description: 'Returns the Lecka product catalog. Use to find products by type, caffeine content, or dual-transporter status. All filters are optional.',
+  title: 'Lecka product catalog',
+  description: 'Returns the Lecka catalog of real-food energy gels and bars for running, cycling and triathlon, with carbs, sodium, caffeine and price per unit in the athlete\'s country. Use to compare products or find caffeine-free, caffeinated or dual-transporter options. All filters are optional.',
+  annotations: { readOnlyHint: true, openWorldHint: false },
   inputSchema: {
     type: 'object',
     properties: {
@@ -17,8 +20,8 @@ export const toolDef = {
       },
       region: {
         type: 'string',
-        enum: ['us', 'de', 'dk', 'ch', 'vn'],
-        description: 'Return pricing for this region. Defaults to us.',
+        enum: REGION_CODES,
+        description: REGION_DESCRIPTION,
       },
       caffeine: {
         type: 'boolean',
@@ -77,7 +80,7 @@ export async function run(args) {
       dual_transporter: p.dual_transporter ?? false,
       net_weight_g: p.net_weight_g ?? null,
       price_per_unit: pricePerUnit,
-      currency: region === 'vn' ? 'VND' : region === 'dk' ? 'DKK' : region === 'ch' ? 'CHF' : region === 'de' ? 'EUR' : 'USD',
+      currency: currencyFor(region),
       available_in_region: regionVariants.length > 0,
     }
   })

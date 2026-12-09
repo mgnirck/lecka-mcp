@@ -8,7 +8,7 @@ Built with [@modelcontextprotocol/sdk](https://github.com/modelcontextprotocol/t
 
 | Tool | Description |
 |------|-------------|
-| `get_products` | Returns the full catalog of Lecka nutrition products |
+| `get_products` | Returns the Lecka catalog with prices in the athlete's country (US, DE, DK, CH, VN, SG, HK, AU, FR, KH) |
 | `calculate_fueling_plan` | Calculates a race-day fueling plan based on duration, intensity, and athlete data |
 | `get_nutrition_data` | Retrieves per-product nutrition data (carbs, calories, electrolytes, etc.) |
 
