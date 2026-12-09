@@ -70,6 +70,8 @@ export async function run(args) {
     ideal_time: product.ideal_time ?? null,
     ingredients: product.ingredients ?? null,
     lab_report: product.lab_report ?? null,
+    // Public PDF of the third-party lab report, when published (from plan.getlecka.com/api/products)
+    lab_report_url: product.lab_report_url ?? null,
     lab_date: product.lab_date ?? null,
     pricing,
   }

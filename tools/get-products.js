@@ -82,6 +82,7 @@ export async function run(args) {
       price_per_unit: pricePerUnit,
       currency: currencyFor(region),
       available_in_region: regionVariants.length > 0,
+      lab_report_url: p.lab_report_url ?? null,
     }
   })
 }
