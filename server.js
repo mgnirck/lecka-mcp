@@ -7,7 +7,7 @@ import { toolDef as calculateFuelingDef, run as runCalculateFueling } from './to
 import { toolDef as getNutritionDef, run as runGetNutrition } from './tools/get-nutrition.js'
 
 const server = new Server(
-  { name: 'lecka', version: '1.0.0' },
+  { name: 'lecka', version: '1.1.0' },
   { capabilities: { tools: {} } }
 )
 

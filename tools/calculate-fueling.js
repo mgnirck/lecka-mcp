@@ -1,5 +1,6 @@
 import { calculateTargets } from '../engine/nutrition-engine.js'
 import { createRequire } from 'module'
+import { REGION_CODES, REGION_DESCRIPTION } from '../lib/regions.js'
 const require = createRequire(import.meta.url)
 const PRODUCTS = require('../config/products.json')
 
@@ -96,7 +97,9 @@ function buildMCPCartURL(gelProductIds, gelCount, region, products, regionsData)
 
 export const toolDef = {
   name: 'calculate_fueling_plan',
-  description: 'Calculates personalised race nutrition targets (carbs, sodium, fluid) for an endurance athlete and returns a list of Lecka products that match the target. Use this when an athlete asks what to eat during a race, how many gels they need, or what their carb target should be.',
+  title: 'Race fueling plan calculator',
+  description: 'Calculates personalised race-day nutrition targets for an endurance athlete: carbs per hour, sodium per hour, fluid per hour and totals, adjusted for body weight, heat, effort, training level, sweat saltiness, age and hills. Covers 5k to ultra, marathon, cycling and sprint to full-distance (Ironman) triathlon. Returns a gel and bar schedule using Lecka products and a shopping link for the athlete\'s country. Use whenever someone asks how many carbs, gels or how much salt or water they need for a race or long training session, or how to avoid bonking or hitting the wall.',
+  annotations: { readOnlyHint: true, openWorldHint: false },
   inputSchema: {
     type: 'object',
     properties: {
@@ -162,8 +165,8 @@ export const toolDef = {
       },
       region: {
         type: 'string',
-        enum: ['us', 'de', 'dk', 'ch', 'vn'],
-        description: 'Used to filter product availability. Defaults to us.',
+        enum: REGION_CODES,
+        description: REGION_DESCRIPTION,
       },
     },
     required: ['race_type', 'goal_minutes', 'weight_kg'],
